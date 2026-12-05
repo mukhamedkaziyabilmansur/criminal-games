@@ -13,6 +13,7 @@
   /* ================== ТЕКСТЫ ИНТЕРФЕЙСА ================== */
   const T = {
     ru: {
+      vBack: "Назад на 10 секунд", vFwd: "Вперёд на 10 секунд", vPlay: "Пуск / пауза", vSeek: "Перемотка", vRate: "Скорость", vCC: "Субтитры", vNoSubs: "Субтитры скоро появятся.",
       vidWatch: "Смотреть видео", vidFail: "Это окно не даёт воспроизвести видео. Откройте сайт в браузере или", vidOpen: "откройте видео отдельно",
       vidT: "Перед стартом: Уголовное право — просто", vidSay: "Привет, трибут! Я твой ментор. Сегодня тебя ждёт много испытаний, после которых ты приобретёшь знания в уголовном праве. А перед уроками советую ознакомиться с видеороликом — он подготовит тебя к урокам.", vidCredit: "Видео озвучено с помощью ElevenLabs.",
       super: "Супер! Спонсоры будут тобой довольны!",
@@ -65,6 +66,7 @@
       mentor: "Ваш ментор", cheer: "Ты хорошо справляешься, спонсоры будут тобой довольны!", stop: "Остановить песню", noSong: "Звук не загрузился: проверьте, что файл song.mp3 лежит рядом с index.html, и что звук на устройстве включён."
     },
     en: {
+      vBack: "Back 10 seconds", vFwd: "Forward 10 seconds", vPlay: "Play / pause", vSeek: "Seek", vRate: "Speed", vCC: "Subtitles", vNoSubs: "Subtitles are coming soon.",
       vidWatch: "Watch the video", vidFail: "This window does not allow the video to play. Open the site in a browser or", vidOpen: "open the video separately",
       vidT: "Before you start: Criminal law made simple", vidSay: "Hello, tribute! I am your mentor. Many trials await you today, and after them you will gain knowledge of criminal law. Before the lessons, I recommend watching this video — it will prepare you for them.", vidCredit: "The video is voiced with ElevenLabs.",
       super: "Super! The sponsors will be pleased with you!",
@@ -117,6 +119,7 @@
       mentor: "Your mentor", cheer: "You're doing well — the sponsors will be pleased with you!", stop: "Stop the song", noSong: "The sound did not load: check that song.mp3 sits next to index.html and that sound is on."
     },
     kk: {
+      vBack: "10 секунд артқа", vFwd: "10 секунд алға", vPlay: "Ойнату / кідірту", vSeek: "Айналдыру", vRate: "Жылдамдық", vCC: "Субтитрлер", vNoSubs: "Субтитрлер жақында қосылады.",
       vidWatch: "Бейнені көру", vidFail: "Бұл терезе бейнені ойнатуға рұқсат бермейді. Сайтты браузерде ашыңыз немесе", vidOpen: "бейнені бөлек ашыңыз",
       vidT: "Бастамас бұрын: Қылмыстық құқық — оңай", vidSay: "Сәлем, трибут! Мен сенің тәлімгеріңмін. Бүгін сені көптеген сынақтар күтеді, олардан кейін сен қылмыстық құқық бойынша білім аласың. Ал сабақтар алдында бейнероликті көруге кеңес беремін — ол сені сабақтарға дайындайды.", vidCredit: "Бейне ElevenLabs арқылы дыбысталған.",
       super: "Керемет! Демеушілер саған риза болады!",
@@ -802,7 +805,7 @@
     app.innerHTML = V.n === "map" ? mapView() : V.n === "lesson" ? lessonView(V.i) : gameView();
     if (V.n === "game") { updTimer(); afterGameRender(); }
     if (V.n === "map" && (S.wheel || 0) !== wheelTarget()) setTimeout(() => spinWheel(), 450);
-    if (V.n === "map") { introSay(); loadIntroVideo(); }
+    if (V.n === "map") { introSay(); loadIntroVideo(); bindVidBar(); }
     ring();
   }
 
@@ -1013,7 +1016,17 @@
         <figure class="intro-vid fire">
           <div class="vid-box">
             <video id="introVideo" controls playsinline preload="none" poster="img/video-poster.jpg" aria-label="${t("vidT")}"></video>
+            <div class="vsub" id="vSub" aria-live="off" hidden></div>
             <button class="vid-play" id="vidPlay" aria-label="${t("vidWatch")}"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><span>${t("vidWatch")}</span></button>
+          </div>
+          <div class="vid-bar" role="group" aria-label="${t("vidWatch")}">
+            <button class="vb" data-vid="back" title="${t("vBack")}">⟲ 10</button>
+            <button class="vb vb-play" data-vid="toggle" title="${t("vPlay")}" id="vbPlay">▶</button>
+            <button class="vb" data-vid="fwd" title="${t("vFwd")}">10 ⟳</button>
+            <input class="vseek" id="vSeek" type="range" min="0" max="1000" value="0" step="1" aria-label="${t("vSeek")}">
+            <span class="vtime" id="vTime">0:00 / 0:00</span>
+            <button class="vb" data-vid="rate" id="vbRate" title="${t("vRate")}">1×</button>
+            <button class="vb vb-cc" data-vid="cc" id="vbCC" aria-pressed="false" title="${t("vCC")}">CC</button>
           </div>
           <p class="vid-status" id="vidStatus" hidden></p>
           <figcaption>${t("vidCredit")}</figcaption>
@@ -1199,6 +1212,49 @@
     v.addEventListener("loadedmetadata", () => setVidStatus(""));
     v.addEventListener("play", () => { const pb = $("#vidPlay"); if (pb) pb.hidden = true; try { if (!song.paused) song.pause(); } catch (e) {} });
   }
+  /* ---- панель управления видео: перемотка, скорость, субтитры ---- */
+  // SUBS[lang] = [[начало, конец, "текст"], ...] — заполняется, когда есть текст озвучки
+  const SUBS = { ru: [], en: [], kk: [] };
+  let subsOn = false;
+  try { subsOn = localStorage.getItem("cg-subs") === "1"; } catch (e) {}
+  function vidUI() {
+    const v = $("#introVideo"); if (!v) return;
+    const d = v.duration || 0, c = v.currentTime || 0;
+    const sk = $("#vSeek"); if (sk && !sk.dragging) sk.value = d ? Math.round(c / d * 1000) : 0;
+    const tm = $("#vTime"); if (tm) tm.textContent = `${fmt(c)} / ${fmt(d)}`;
+    const pb = $("#vbPlay"); if (pb) pb.textContent = v.paused ? "▶" : "❚❚";
+    const cc = $("#vbCC"); if (cc) { cc.setAttribute("aria-pressed", subsOn); cc.classList.toggle("on", subsOn); }
+    const sub = $("#vSub");
+    if (sub) {
+      const list = SUBS[S.lang] && SUBS[S.lang].length ? SUBS[S.lang] : SUBS.ru;
+      const cue = subsOn ? list.find(q => c >= q[0] && c < q[1]) : null;
+      sub.hidden = !cue; if (cue && sub.textContent !== cue[2]) sub.textContent = cue[2];
+    }
+  }
+  function bindVidBar() {
+    const v = $("#introVideo"); if (!v || v.dataset.bar) return; v.dataset.bar = "1";
+    ["timeupdate", "play", "pause", "loadedmetadata", "seeked", "ratechange"].forEach(ev => v.addEventListener(ev, vidUI));
+    const sk = $("#vSeek");
+    sk.addEventListener("input", () => { sk.dragging = true; if (v.duration) { v.currentTime = sk.value / 1000 * v.duration; vidUI(); } });
+    sk.addEventListener("change", () => { sk.dragging = false; });
+    v.addEventListener("keydown", e => { if (e.key === "ArrowLeft") { v.currentTime = Math.max(0, v.currentTime - 5); e.preventDefault(); } if (e.key === "ArrowRight") { v.currentTime = Math.min(v.duration || 0, v.currentTime + 5); e.preventDefault(); } });
+    vidUI();
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-vid]"); if (!b) return;
+    const v = $("#introVideo"); if (!v) return;
+    const a = b.dataset.vid;
+    if (a === "back") v.currentTime = Math.max(0, v.currentTime - 10);
+    if (a === "fwd") v.currentTime = Math.min(v.duration || 0, v.currentTime + 10);
+    if (a === "toggle") { if (v.paused) { const p = v.play(); if (p && p.catch) p.catch(() => {}); } else v.pause(); }
+    if (a === "rate") { const r = [1, 1.25, 1.5, .75], n = r[(r.indexOf(v.playbackRate) + 1) % r.length]; v.playbackRate = n; b.textContent = n + "×"; }
+    if (a === "cc") {
+      subsOn = !subsOn; try { localStorage.setItem("cg-subs", subsOn ? "1" : "0"); } catch (err) {}
+      if (subsOn && !SUBS.ru.length) toast(t("vNoSubs"));
+    }
+    vidUI();
+  });
+
   // большая кнопка «смотреть»: запускает видео и показывает причину, если браузер отказал
   document.addEventListener("click", e => {
     const b = e.target.closest("#vidPlay"); if (!b) return;
