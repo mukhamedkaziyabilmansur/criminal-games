@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Criminal Games</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;600;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Языки пламени по краям экрана (фото огня, медленное движение) -->
+  <div class="flames l" aria-hidden="true"><i></i><i></i></div>
+  <div class="flames r" aria-hidden="true"><i></i><i></i></div>
+  <!-- Искры сойки и ноты песни -->
+  <canvas id="fx" aria-hidden="true"></canvas>
+
+  <!-- ===== HEADER ===== -->
+  <header class="hdr">
+    <a class="brand" href="#" data-act="go-map" aria-label="Criminal Games">
+      <span class="logo-em" aria-hidden="true"><img src="img/logo-emblem.jpg" alt="" draggable="false"></span>
+      <span class="metal">Criminal<br>Games</span>
+    </a>
+
+    <div class="stats">
+      <div class="pill coins">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" class="c-o"/><circle cx="12" cy="12" r="6.5" class="c-i"/><path d="M12 8v8M9.5 10.5h5" class="c-m"/></svg>
+        <b id="coinN">0</b>
+        <span class="sr" id="coinL">Монеты</span>
+      </div>
+      <button class="pill shop" id="shopBtn" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 10V7a3 3 0 0 1 6 0v3" fill="none"/></svg>
+        <span id="shopL">Магазин</span>
+      </button>
+      <div class="pill lives">
+        <span id="hearts" aria-hidden="true"></span>
+        <span class="sr" id="livesL">Жизни</span>
+        <small id="regen"></small>
+      </div>
+    </div>
+
+    <div class="ctrl">
+      <div class="seg" role="group" aria-label="Language">
+        <button data-lang="ru">RU</button>
+        <button data-lang="en">EN</button>
+        <button data-lang="kk">KZ</button>
+      </div>
+      <button class="theme" id="themeBtn" aria-label="Theme">
+        <svg viewBox="0 0 24 24" class="i-moon" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>
+        <svg viewBox="0 0 24 24" class="i-sun" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===== Основной экран: карта / урок / испытание (заполняет script.js) ===== -->
+  <main id="app"></main>
+
+  <!-- ===== FOOTER ===== -->
+  <footer class="foot">
+    <div id="ring" class="ring fire" aria-live="polite"></div>
+    <p id="footTxt"></p>
+    <p><b id="srcTxt"></b>:
+      <a href="https://adilet.zan.kz/rus/docs/K1400000226" target="_blank" rel="noopener">adilet</a> ·
+      <a href="https://prg.kz/document/?doc_id=31575252" target="_blank" rel="noopener">«Параграф»</a></p>
+    <button id="resetBtn" class="ghost"></button>
+  </footer>
+
+  <!-- ===== Маскот: сойка в гнезде ===== -->
+  <img id="nest" src="img/nest.webp" alt="" draggable="false">
+
+  <div id="bird" role="button" tabindex="0" aria-label="Сойка">
+    <div class="bimg">
+      <img class="b-glow" src="img/bird.webp" alt="" draggable="false">
+      <img class="b-pic" src="img/bird.webp" alt="" draggable="false">
+    </div>
+  </div>
+
+  <img id="nestFront" src="img/nest.webp" alt="" aria-hidden="true" draggable="false">
+
+  <!-- Диалог сойки -->
+  <div id="dlg" class="fire" role="dialog" aria-modal="false" hidden>
+    <div class="dlg-top"><b id="dlgAsk"></b></div>
+    <div class="dlg-menu">
+      <button data-m="hint"></button>
+      <button data-m="quiz"></button>
+      <button data-m="term"></button>
+      <button data-m="sing"></button>
+      <button data-m="nest"></button>
+      <button data-m="close"></button>
+    </div>
+    <div id="dlgOut" aria-live="polite"></div>
+  </div>
+
+  <!-- Песня сойки: файл song.mp3 лежит рядом с index.html -->
+  <audio id="song" src="song.mp3" preload="none"></audio>
+
+  <!-- Ментор радуется верному ответу -->
+  <div id="cheer" aria-live="polite" hidden>
+    <div class="cheer-fig" id="cheerFig"></div>
+    <p class="bubble" id="cheerTxt"></p>
+  </div>
+
+  <!-- Поздравление после урока и испытания -->
+  <div id="celebrate" hidden>
+    <div class="cel-box fire" role="dialog" aria-labelledby="celT">
+      <div class="cel-fig" id="celFig"></div>
+      <div>
+        <h2 id="celT"></h2>
+        <p class="bubble cel-say" id="celSay" hidden></p>
+        <p id="celP"></p>
+        <div class="row" id="celBtns"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Магазин -->
+  <div id="shop" hidden>
+    <div class="shop-box fire" role="dialog" aria-labelledby="shopT">
+      <div class="shop-head"><h2 id="shopT"></h2><button class="ghost" id="shopClose" aria-label="×">✕</button></div>
+      <p class="shop-wallet" id="shopWallet"></p>
+      <div class="shop-items" id="shopItems"></div>
+      <p class="shop-msg" id="shopMsg" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <!-- Модальное окно: жизни закончились -->
+  <div id="modal" hidden>
+    <div class="m-box fire" role="alertdialog" aria-labelledby="mTitle">
+      <h2 id="mTitle"></h2>
+      <p id="mTime" class="m-time"></p>
+      <p id="mTxt"></p>
+      <div class="row m-row"><button id="mBuy" class="btn gold"></button><button id="mClose" class="ghost"></button></div>
+    </div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
